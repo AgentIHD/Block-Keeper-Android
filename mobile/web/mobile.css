@@ -1,0 +1,619 @@
+body.mobile {
+    --nav-height: calc(52px + env(safe-area-inset-bottom, 0px));
+    --top-inset: env(safe-area-inset-top, 0px);
+    margin: 0;
+    overflow: hidden;
+}
+
+.mobile #content {
+    inset: 0;
+}
+
+.mobile #mobileNav {
+    position: fixed;
+    z-index: 20;
+    box-sizing: border-box;
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+    inset: auto 0 0 0;
+    height: var(--nav-height);
+    padding: 3px max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+             max(6px, env(safe-area-inset-left, 0px));
+    background: #303030;
+}
+
+.mobile #mobileNav button {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0 4px;
+    font-size: 16px;
+}
+
+.mobile #mobileNav [aria-pressed="true"] {
+    box-shadow: inset 0 3px currentColor;
+}
+
+.mobile #background {
+    height: calc(100% - var(--nav-height));
+    touch-action: none;
+    user-select: none;
+}
+
+.mobile #centreBackground {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.mobile #announcement,
+.mobile #timerSplit {
+    margin: 0;
+    width: auto;
+}
+
+.mobile #scrambleContainer {
+    top: calc(var(--top-inset) + 8px);
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    width: auto;
+    height: min(25vh, 180px);
+}
+
+.mobile #scramble {
+    font-size: clamp(18px, 4vh, 34px) !important;
+    line-height: 1.22;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    text-align: center !important;
+}
+
+.mobile #stats,
+.mobile #tools {
+    position: fixed;
+    box-sizing: border-box;
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    top: calc(var(--top-inset) + 8px);
+    bottom: calc(var(--nav-height) + 8px);
+    width: auto;
+    height: auto;
+    max-height: none;
+    overflow: auto;
+    background: inherit;
+}
+
+.mobile[data-panel="tools"] #tools {
+    top: calc(var(--top-inset) + 60px);
+}
+
+.mobile #toolSelect,
+.mobile #addToolButton {
+    position: fixed;
+    bottom: auto;
+    top: calc(var(--top-inset) + 8px);
+}
+
+.mobile #toolSelect { left: 8px; }
+.mobile #addToolButton { left: 190px; right: auto; }
+
+.mobile #stats table,
+.mobile #sessionRecordsContainer {
+    max-width: 100%;
+    width: 100%;
+}
+
+.mobile #eventSelect,
+.mobile #sessionSelect {
+    width: min(68vw, 340px);
+}
+
+.mobile #sessionRecordsContainer {
+    max-height: none !important;
+}
+
+.mobile:not([data-panel="solves"]) #stats,
+.mobile:not([data-panel="tools"]) #tools,
+.mobile:not([data-panel="tools"]) #addToolButton,
+.mobile:not([data-panel="tools"]) #toolSelect,
+.mobile:not([data-panel="timer"]) #scrambleContainer,
+.mobile:not([data-panel="timer"]) #centreBackground,
+.mobile #preferencesButton {
+    display: none !important;
+}
+
+.mobile:not([data-panel="timer"]) #background {
+    pointer-events: none;
+}
+
+.mobile .ui-dialog {
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - var(--top-inset) - var(--nav-height) - 16px);
+    overflow: auto;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+}
+
+.mobile .ui-dialog .ui-dialog-content {
+    max-width: 100%;
+}
+
+.mobile #startupCover {
+    padding-top: var(--top-inset);
+}
+.mobile [hidden] { display: none !important; }
+
+.mobile #touchHint {
+    font: 16px workSansLight, sans-serif;
+    margin: 8px 0 0;
+}
+
+.mobile.timer-active #touchHint { visibility: hidden; }
+
+.mobile #scramblePrevious,
+.mobile #scrambleNext {
+    background-image: none !important;
+    font-size: 27px;
+    padding: 0;
+}
+.mobile #recordScramble { white-space: pre-line; }
+.mobile #timer { line-height: 1.25; }
+.mobile #touchHint { margin-top: 16px; }
+.mobile #mobileHeader {
+    position: fixed;
+    z-index: 1;
+    top: var(--top-inset);
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    pointer-events: none;
+}
+
+.mobile #mobileHeader h1 {
+    font: 600 20px workSans, sans-serif;
+    margin: 9px 0 8px;
+}
+
+.mobile #mobileSelection {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+}
+
+.mobile #mobileSelection select {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 34px;
+    margin: 0;
+}
+
+.mobile #scrambleContainer { top: calc(var(--top-inset) + 86px); }
+.mobile #stats { top: calc(var(--top-inset) + 46px); }
+.mobile #toolSelect, .mobile #addToolButton { top: calc(var(--top-inset) + 46px); }
+.mobile[data-panel="tools"] #tools { top: calc(var(--top-inset) + 94px); }
+
+.mobile #mobileQuick {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--nav-height) + 8px);
+}
+
+.mobile #mobileQuick dl, .mobile #mobileResults {
+    display: flex;
+    gap: 8px;
+    margin: 6px 0 0;
+}
+
+.mobile #mobileQuick dl > div, .mobile #mobileResults button {
+    flex: 1;
+    text-align: center;
+}
+
+.mobile #mobileQuick dt { font-size: 12px; }
+.mobile #mobileQuick dd { margin: 0; }
+.mobile #mobileResults button { min-height: 36px; }
+.mobile #mobileSessionTrend { display: block; margin: 8px auto; width: min(100%, 360px); }
+
+.mobile:not([data-panel="timer"]) #mobileQuick,
+.mobile:not([data-panel="timer"]) #mobileSelection,
+.mobile.timer-active #mobileHeader,
+.mobile.timer-active #mobileQuick {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.mobile:not([data-panel="timer"]) #mobileSelection select,
+.mobile.timer-active #mobileSelection select { pointer-events: none; }
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .mobile #scrambleContainer { width: 47vw; height: 34vh; }
+    .mobile #mobileQuick { left: auto; width: 40vw; }
+    .mobile #centreBackground { padding-left: 32vw; box-sizing: border-box; }
+}
+body.mobile { color: #e0e0e0; font-family: workSans, sans-serif; }
+.mobile #mobileSelection select { position: static; }
+.mobile:not([data-panel="timer"]) #mobileQuick,
+.mobile.timer-active #mobileQuick { display: none !important; }
+
+.mobile #mobileSelection select { appearance: auto; }
+
+body.mobile { color: var(--bk-text, #e0e0e0); }
+.mobile #mobileNav { background: var(--bk-base, #303030); }
+.mobile #mobileNav [aria-pressed="true"] { box-shadow: inset 0 3px var(--bk-border, currentColor); }
+
+/* Keep the scaled Android controls anchored to the usable viewport. */
+body.mobile { --mobile-scale: 0.9; zoom: var(--mobile-scale); }
+.mobile #background { left: 0; right: 0; width: auto; }
+.mobile #centreBackground { width: 100%; }
+
+.mobile #mobileEventRow,
+.mobile #sessionContainer,
+.mobile #mobileToolsBar {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.mobile #mobileEventRow { margin-bottom: 8px; }
+.mobile #sessionContainer { height: auto; }
+.mobile #mobileEventRow select,
+.mobile #sessionContainer select,
+.mobile #sessionContainer input,
+.mobile #mobileToolsBar select {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 36px;
+    position: static;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.mobile #eventButton, .mobile #sessionButton, .mobile #addToolButton {
+    flex: 0 0 42px;
+    height: 36px;
+    position: static;
+    margin: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.mobile #mobileToolsBar {
+    position: fixed;
+    inset: calc(var(--top-inset) + 46px) 8px auto;
+}
+.mobile:not([data-panel="tools"]) #mobileToolsBar { display: none; }
+
+.mobile:not(.session-actions-open) #sessionButtons { display: none; }
+.mobile.session-actions-open #sessionButtons {
+    box-sizing: border-box;
+    display: grid;
+    grid-template: repeat(2, 32px) / repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    height: 80px !important;
+    margin-top: 8px;
+}
+.mobile #sessionButtons button {
+    width: auto;
+    margin: 0;
+}
+
+#sessionActionsBackdrop { display: none; }
+.mobile.session-actions-open #sessionActionsBackdrop {
+    position: fixed;
+    display: block;
+    inset: 0;
+    z-index: 21;
+    background-color: rgba(0, 0, 0, 0.62);
+}
+.mobile.session-actions-open #mobileSessionControls {
+    position: relative;
+    z-index: 22;
+}
+
+.mobile select { appearance: none !important; padding-right: 28px; }
+
+#mobileSelectPicker {
+    width: min(330px, calc(100% - 32px));
+    max-height: calc(100% - 80px);
+    box-sizing: border-box;
+    border: 2px solid var(--bk-border, #606060);
+    background: var(--bk-base, #303030);
+    color: var(--bk-text, #e0e0e0);
+    padding: 0;
+}
+#mobileSelectPicker::backdrop { background: rgba(0, 0, 0, .48); }
+#mobileSelectPicker button {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    height: auto;
+    margin: 0;
+    border: 0;
+    text-align: left;
+    padding: 8px 12px;
+}
+#mobileSelectPicker button[aria-pressed="true"],
+#mobileSelectPicker button:focus-visible {
+    background: #1686ec;
+    color: #fff;
+}
+.mobile.session-actions-open #stats {
+    z-index: 22;
+    pointer-events: none;
+    background: transparent;
+}
+.mobile.session-actions-open #stats > :not(#mobileSessionControls) { opacity: .38; }
+.mobile.session-actions-open #mobileSessionControls { pointer-events: auto; }
+.mobile.session-actions-open #content { z-index: 21; }
+.mobile #dialogUpdate { display: none !important; }
+
+.mobile .ui-widget-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .56);
+}
+.mobile .ui-widget-overlay { z-index: 30; }
+.mobile .ui-dialog { z-index: 31; }
+
+.mobile #mobileCameraControls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 30px;
+    font-size: 13px;
+}
+.mobile #previewButton {
+    position: static;
+    flex: 0 0 40px;
+    height: 30px;
+    margin: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.mobile #mobileRecording {
+    display: none;
+    position: absolute;
+    bottom: 12%;
+    color: #ff7373;
+    font: 16px workSans, sans-serif;
+    margin: 0;
+}
+.mobile.camera-recording #mobileRecording { display: block; }
+.mobile #previewVideo {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 50vh;
+    object-fit: contain;
+}
+.mobile #dialogPreview #savePreview {
+    position: static;
+    margin: 8px 0;
+}
+
+.mobile .ui-dialog.mobile-centered-dialog {
+    position: fixed !important;
+    left: 50% !important;
+    top: calc(50% + (var(--top-inset) - env(safe-area-inset-bottom, 0px)) / 2) !important;
+    transform: translate(-50%, -50%);
+}
+
+.mobile #mobileVideoExportStatus {
+    margin: 0;
+    font: 14px workSans, sans-serif;
+}
+/* The frame owns the corners; only the body of each modal scrolls. */
+.mobile .ui-dialog.mobile-centered-dialog {
+    --dialog-clearance: calc(var(--top-inset) + env(safe-area-inset-bottom, 0px) + 24px);
+    width: min(520px, calc((100vw - 24px) / var(--mobile-scale))) !important;
+    height: min(560px, calc((100vh - var(--dialog-clearance)) / var(--mobile-scale))) !important;
+    height: min(560px, calc((100dvh - var(--dialog-clearance)) / var(--mobile-scale))) !important;
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--bk-border, #606060);
+    background: var(--bk-base, #303030);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, .35);
+}
+
+.mobile .mobile-centered-dialog > :is(#dialogPreferences, #dialogManageEvents) {
+    box-sizing: border-box;
+    display: flex !important;
+    flex-direction: column;
+    width: 100% !important;
+    max-width: none;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    box-shadow: none;
+}
+
+.mobile .mobileDialogHeader,
+.mobile .mobileDialogFooter {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 12px;
+}
+
+.mobile .mobileDialogHeader {
+    justify-content: space-between;
+    border-bottom: 1px solid var(--bk-border, #606060);
+}
+
+.mobile .mobileDialogHeader h2 {
+    margin: 0;
+    font: 600 20px workSans, sans-serif;
+}
+
+.mobile .mobileDialogFooter {
+    border-top: 1px solid var(--bk-border, #606060);
+}
+
+.mobile #dialogManageEvents .mobileDialogFooter { justify-content: space-between; }
+
+.mobile #dialogPreferences #closePreferences,
+.mobile #dialogPreferences #savePreferences {
+    margin: 0;
+    float: none;
+    flex: 0 0 auto;
+}
+
+.mobile #dialogPreferences .mobileDialogFooter p {
+    margin: 0 0 0 auto;
+    text-align: right;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.mobile #dialogPreferences #tabs {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.mobile #dialogPreferences #tabs > ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    flex: 0 0 auto;
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+}
+
+.mobile #dialogPreferences #tabs .tab { margin: 0; }
+.mobile #dialogPreferences #tabs .tab button {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding-inline: 4px;
+    border: 1px solid var(--bk-border, #606060);
+    font-size: clamp(11px, 3.2vw, 15px);
+}
+.mobile #dialogPreferences #tabs .ui-tabs-active button {
+    box-shadow: inset 0 3px var(--bk-border, #606060);
+}
+
+.mobile #dialogPreferences #tabs > .ui-tabs-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 4px 10px 12px;
+    border: 0;
+    overscroll-behavior: contain;
+}
+
+.mobile #dialogPreferences #tabs form { margin: 0; }
+.mobile #dialogPreferences #tabs form p {
+    margin: 0;
+    padding: 7px 2px;
+}
+.mobile #dialogPreferences #tabs form :is(select, input) { max-width: 100%; }
+
+.mobile #dialogManageEvents #eventsList {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 10px;
+    border: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.mobile #eventsList .eventItem {
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    margin: 0 0 8px;
+    padding: 9px;
+    border: 1px solid var(--bk-border, #606060);
+    border-radius: var(--preset-radius, 0px);
+    background: transparent;
+    cursor: default;
+}
+
+.mobile .mobileEventHeading,
+.mobile .mobileEventActions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mobile .mobileEventHeading { justify-content: space-between; }
+.mobile .mobileEventHeading > :is(input, p) {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font: 600 16px workSans, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.mobile #eventsList label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+}
+.mobile #eventsList input[type="checkbox"] { margin: 0; }
+
+.mobile .mobileEventOptions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-block: 8px;
+}
+.mobile .mobileEventScrambler { flex-basis: 100%; min-width: 0; }
+.mobile .mobileEventScrambler select { flex: 1; min-width: 0; width: auto; }
+.mobile .mobileEventOptions input[inputmode="numeric"] {
+    box-sizing: border-box;
+    width: 38px;
+    text-align: center;
+    padding: 2px;
+}
+
+.mobile .mobileEventActions { justify-content: flex-end; }
+.mobile .mobileEventActions button { margin: 0; min-width: 34px; min-height: 32px; }
+.mobile #eventsList .eventItem:first-child .eventMoveUp,
+.mobile #eventsList .eventItem:last-child .eventMoveDown { visibility: hidden; }
+
+.mobile[data-panel="tools"] #tools .tool {
+    box-sizing: border-box;
+    width: min(304px, 100%);
+    height: auto;
+    aspect-ratio: 3 / 2;
+    margin: 10px auto 0;
+}
+.mobile #tools .tool > canvas {
+    display: block;
+    width: 100% !important;
+    height: auto !important;
+}
+.mobile #tools .tool svg { max-width: 100%; }
+.mobile #tools .tool input[type="range"] { max-width: calc(100% - 40px); }

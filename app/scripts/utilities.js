@@ -17,8 +17,9 @@ Array.prototype.min = function() {
 };
 
 // Stop zooming in
-var webFrame = require('electron').webFrame;
-webFrame.setVisualZoomLevelLimits(1, 1);
+if (!window.mobilePlatform) {
+    require('electron').webFrame.setVisualZoomLevelLimits(1, 1);
+}
 
 // Disable a specific element so it cannot be interacted with
 function disableElement(elem) {

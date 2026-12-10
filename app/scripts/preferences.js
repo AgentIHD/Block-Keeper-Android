@@ -3,15 +3,15 @@
 // Block Keeper
 // Created by Dallas McNeil
 
-const storage = require('electron-json-storage');
-var remote = require('electron').remote;
-const {remote:{dialog}} = require('electron');
-var fs = require('fs');
-var path = require('path');
-const {clipboard} = require('electron');
-const app = remote.app;
+const mobile = window.mobilePlatform;
+const desktop = mobile ? null : require('electron');
+const storage = mobile ? mobile.storage : require('electron-json-storage');
+var remote = desktop && desktop.remote;
+const dialog = remote && remote.dialog;
+var fs = desktop && require('fs');
+var path = desktop && require('path');
 
-var current = require('electron').remote.getGlobal('appDetails').version;
+var current = mobile ? '2.2.0 Android preview' : remote.getGlobal('appDetails').version;
 $("#versionLabel").prop("innerHTML", "Version " + current);
 
 // Default preferences overrided by loaded preferences
@@ -84,6 +84,7 @@ var prefs = function() {
     }
 
     function setFormsFromPreferences() {
+        if (mobile) preferencesInterface.uiStyle.value = style.normalizeUIStyle(preferences.uiStyle);
         if (!isNaN(parseInt(preferences.theme)) || preferences.theme == "custom") {
             preferencesInterface.theme.value = preferences.theme;
         } else {
@@ -145,6 +146,21 @@ var prefs = function() {
             callback();
         };
 
+        if (mobile) {
+            storage.get("preferences", function(error, saved) {
+                if (error) {
+                    document.getElementById("startupCover").textContent = "Could not open local settings. Restart Block Keeper to retry.";
+                    console.error(error);
+                    return;
+                }
+                Object.assign(preferences, saved, {
+                    dataPath: storage.getDefaultDataPath(), extendedVideos: false, stackmat: false
+                });
+                setup();
+            });
+            return;
+        }
+
         storage.setDataPath(storage.getDefaultDataPath());
         storage.has("preferences", function (error, hasKey) {
             if (hasKey) {
@@ -191,8 +207,8 @@ var prefs = function() {
     $("#dialogPreferences").dialog({
         autoOpen:false,
         modal:true,
-        show:"fade",
-        hide:"fade",
+        show:mobile ? false : "fade",
+        hide:mobile ? false : "fade",
         position: {
             my:"center",
             at:"center",
@@ -246,6 +262,7 @@ var prefs = function() {
 
     // Save preferences and close dialog
     function savePreferencesForm() {
+        if (mobile) preferences.uiStyle = style.normalizeUIStyle(preferencesInterface.uiStyle.value);
         preferences.theme = preferencesInterface.theme.value;
         preferences.inspection = preferencesTimer.inspection.checked;
         preferences.split = preferencesTimer.splitMode.checked;
@@ -290,10 +307,11 @@ var prefs = function() {
 
     // Set the style of the application based on the theme in preferences
     function setStylesheet() {
+        if (mobile) style.setUIStyle(preferences.uiStyle);
         if (preferences.theme === "custom") {
             style.setStyle(preferences.customTheme);
         } else if (isNaN(parseInt(preferences.theme))) {
-            style.setStyle = globals.themeColors[0];
+            style.setStyle(globals.themeColors[0]);
         } else {
             style.setStyle(globals.themeColors[parseInt(preferences.theme)]);
         }
@@ -332,6 +350,18 @@ var prefs = function() {
     // Import Block Keeper session data from a file
     function importBK() {
         closePreferences();
+        if (mobile) {
+            mobile.importText('.json,application/json', function(text) {
+                const imported = JSON.parse(text.replace(/^\uFEFF/, '')).puzzles;
+                if (!events.validSessionData(imported)) {
+                    throw new Error('Choose a valid Block Keeper session export.');
+                }
+                events.mergeEvents(imported);
+                events.setEventOptions(document.getElementById('eventSelect'));
+                events.saveSessions();
+            });
+            return;
+        }
         dialog.showOpenDialog({
             filters: [{name: 'JSON', extensions: ['json']}]
         }, function(fileNames) {
@@ -359,6 +389,10 @@ var prefs = function() {
     // Export Block Keeper session data to a file
     function exportBK() {
         closePreferences();
+        if (mobile) {
+            mobile.exportText(mobile.exportName('json'), JSON.stringify({ puzzles: events.getAllEvents() }));
+            return;
+        }
         dialog.showSaveDialog({
             defaultPath:"blockkeeper " + new Date().toLocaleDateString().replace(/\//g,"-") + ".json"
         },function(fileName) {
@@ -375,42 +409,76 @@ var prefs = function() {
         });
     }
 
-    var CSData = []
-    // Import session data from a csTimer file and also bring up a dialog to select event to import into
+    var CSData = [];
+
+    function openCSImport(sessions) {
+        if (!sessions.length) throw new Error("The csTimer file has no timed sessions.");
+        CSData = sessions;
+        currentCS = 0;
+        globals.menuOpen = true;
+        disableAllElements();
+        events.setEventOptions($("#eventSelectCSTimer")[0]);
+        $("#dialogCSTimer").dialog("open");
+        importCSTime(false);
+    }
+
+    // Import a csTimer export and choose the destination event for each session.
     function importCS() {
         closePreferences();
+        if (mobile) {
+            mobile.importText('.json,.txt,application/json,text/plain', function(text) {
+                var data = JSON.parse(text.replace(/^\uFEFF/, ''));
+                var sessions = Object.keys(data).filter(key => /^session\d+$/.test(key)).map(key => {
+                    var session = typeof data[key] === "string" ? JSON.parse(data[key]) : data[key];
+                    if (!Array.isArray(session) || !session.every(validCSTime)) {
+                        throw new Error("The file contains a result Block Keeper cannot import.");
+                    }
+                    return session;
+                });
+                openCSImport(sessions.filter(session => session.length));
+            });
+            return;
+        }
         dialog.showOpenDialog({
             filters:[{name:'JSON', extensions: ['json', 'txt']}]
-        },function (fileNames) {
-            if (fileNames === undefined) {
-                return;
-            } else {
-                CSData = [];
-                currentCS = 0;
-                fs.readFile(fileNames[0], 'utf-8', function (err, data) {
+        }, function(fileNames) {
+            if (fileNames === undefined) return;
+            fs.readFile(fileNames[0], 'utf-8', function(err, data) {
                 if (err) {
-                    alert("An error ocurred reading the file:" + err.message);
+                    alert("An error occurred reading the file: " + err.message);
                     return;
                 }
-
-                var first = JSON.parse(data);
-                for (var property in first) {
-                    if (first.hasOwnProperty(property) && property != "properties") {
-                        var session = JSON.parse(first[property]);
-                        if (session.length > 0) {
-                            CSData.push(session);
-                        }
-                    }
+                try {
+                    var parsed = JSON.parse(data);
+                    var sessions = Object.keys(parsed).filter(key => key !== "properties")
+                        .map(key => JSON.parse(parsed[key])).filter(session => session.length);
+                    openCSImport(sessions);
+                } catch (error) {
+                    alert("An error occurred reading the file: " + error.message);
                 }
-
-                globals.menuOpen = true;
-                disableAllElements();
-                events.setEventOptions($("#eventSelectCSTimer")[0]);
-                $("#dialogCSTimer").dialog("open");
-                importCSTime(false);
             });
-        }
-    })}
+        });
+    }
+
+    function validCSTime(record) {
+        if (!Array.isArray(record) || !Array.isArray(record[0])) return false;
+        var [penalty, time, ...splits] = record[0];
+        return [0, 2000, -1].includes(penalty) && Number.isFinite(time) && time >= 0 &&
+            splits.every((value, index) => Number.isFinite(value) && value >= 0 &&
+                value <= (index === 0 ? time : splits[index - 1]));
+    }
+
+    function convertCSTime(record) {
+        var [[penalty, time, ...splits], scramble, comment, date] = record;
+        return {
+            time: time / 1000,
+            result: penalty === 2000 ? "+2" : penalty === -1 ? "DNF" : "OK",
+            scramble: typeof scramble === "string" ? scramble : "",
+            comment: typeof comment === "string" ? comment : "",
+            date: Number.isFinite(date) && date > 0 ? date * 1000 : Date.now(),
+            split: splits.reverse().map(value => value / 1000)
+        };
+    }
 
     // Initialise csTimer import dialog
     $("#dialogCSTimer").dialog({
@@ -436,19 +504,28 @@ var prefs = function() {
                 events.setCurrentEvent($("#eventSelectCSTimer")[0].value);
                 events.createSession();
                 events.getCurrentSession().name = "csTimer Import " + (currentCS + 1);
-                events.shouldUpdateStats(false);
-                for (var i = 0; i < CSData[currentCS].length; i++) {
-                    if (CSData[currentCS][i][0][0] === 2000) {
-                        events.createRecord(CSData[currentCS][i][0][1] / 1000, "+2");
-                    } else if (CSData[currentCS][i][0][0] === -1) {
-                        events.createRecord(CSData[currentCS][i][0][1] / 1000, "DNF");
-                    } else {
-                        events.createRecord(CSData[currentCS][i][0][1] / 1000, "OK");
+                if (mobile) {
+                    var session = events.getCurrentSession();
+                    session.records = CSData[currentCS].map(convertCSTime);
+                    session.date = session.records[0].date;
+                    $("#eventSelect").val($("#eventSelectCSTimer").val());
+                    events.saveSessions();
+                    scramble.resetList();
+                } else {
+                    events.shouldUpdateStats(false);
+                    for (var i = 0; i < CSData[currentCS].length; i++) {
+                        if (CSData[currentCS][i][0][0] === 2000) {
+                            events.createRecord(CSData[currentCS][i][0][1] / 1000, "+2");
+                        } else if (CSData[currentCS][i][0][0] === -1) {
+                            events.createRecord(CSData[currentCS][i][0][1] / 1000, "DNF");
+                        } else {
+                            events.createRecord(CSData[currentCS][i][0][1] / 1000, "OK");
+                        }
+                        events.getCurrentSession().records[i].scramble = CSData[currentCS][i][1];
+                        events.getCurrentSession().records[i].comment = CSData[currentCS][i][2];
                     }
-                    events.getCurrentSession().records[i].scramble = CSData[currentCS][i][1];
-                    events.getCurrentSession().records[i].comment = CSData[currentCS][i][2];
+                    events.shouldUpdateStats(true);
                 }
-                events.shouldUpdateStats(true);
                 events.setSessionOptions($("#sessionSelect")[0]);
                 events.updateRecords(true);
                 currentCS++;
@@ -478,51 +555,40 @@ var prefs = function() {
         enableAllElements();
     }
 
-    // Exports all session data as CSV data
+    // Export the existing flat Block Keeper CSV format.
     function exportCSV() {
         closePreferences();
+        if (mobile) {
+            mobile.exportText(mobile.exportName('csv'), sessionCSV(), 'text/csv');
+            return;
+        }
         dialog.showSaveDialog({
             defaultPath:"blockkeeper " + new Date().toLocaleDateString().replace(/\//g, "-") + ".csv"
-        },function (fileName) {
-            if (fileName === undefined){
-                return;
-            }
-            var str = "Event,Session,SessionOrder,Order,Time,Result,Scramble,Split,Date,FormattedDate,Comment"
-            var e = events.getAllEvents();
-            for (var p = 0; p < e.length; p++) {
-                if (!e[p].sessions) {
-                    continue;
-                }
-                for (var s = 0; s < e[p].sessions.length; s++) {
-                    if (e[p].sessions[s].records.length === 0) {
-                        continue;
-                    }
-
-                    for (var r = 0; r < e[p].sessions[s].records.length; r++) {
-                        var d = 0;
-                        if (e[p].sessions[s].records[r].date != undefined) {
-                            d = e[p].sessions[s].records[r].date;
-                        }
-                        var com = "";
-                        if (e[p].sessions[s].records[r].comment != undefined) {
-                            com = e[p].sessions[s].records[r].comment;
-                        }
-                        var sp = 0;
-                        if (e[p].sessions[s].records[r].split != undefined) {
-                            if (e[p].sessions[s].records[r].split.length > 0) {
-                                sp = e[p].sessions[s].records[r].split[0];
-                            }
-                        }
-                        str += "\n\"" + e[p].name.replaceAll('"','""') + "\",\"" + e[p].sessions[s].name.replaceAll('"','""') + "\"," + (s + 1) + "," + (r + 1) + "," + e[p].sessions[s].records[r].time + "," + e[p].sessions[s].records[r].result + ",\"" + e[p].sessions[s].records[r].scramble.replaceAll('"','""') + "\"," + sp + "," + d + ",\"" + new Date(d).toUTCString() + "\",\"" + com + "\"";
-                    }
-                }
-            }
-            fs.writeFile(fileName, str, function (err) {
-                if (err) {
-                    alert("An error ocurred creating the file: " + err.message);
-                }
+        }, function(fileName) {
+            if (fileName === undefined) return;
+            fs.writeFile(fileName, sessionCSV(), function(err) {
+                if (err) alert("An error occurred creating the file: " + err.message);
             });
         });
+    }
+
+    function sessionCSV() {
+        var rows = ["Event,Session,SessionOrder,Order,Time,Result,Scramble,Split,Date,FormattedDate,Comment"];
+        var quote = value => '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
+        events.getAllEvents().forEach((event) => {
+            (event.sessions || []).forEach((session, sessionIndex) => {
+                session.records.forEach((record, recordIndex) => {
+                    var date = record.date || 0;
+                    var split = record.split && record.split.length ? record.split[0] : 0;
+                    rows.push([
+                        quote(event.name), quote(session.name), sessionIndex + 1, recordIndex + 1,
+                        record.time, record.result, quote(record.scramble), split,
+                        date, quote(new Date(date).toUTCString()), quote(record.comment)
+                    ].join(","));
+                });
+            });
+        });
+        return rows.join("\n");
     }
 
     // Open dialog to select image for background image
@@ -595,6 +661,8 @@ var prefs = function() {
     }
 
     function checkDataPath() {
+        if (mobile) return;
+
         if (!fs.existsSync(preferences.dataPath)) {
             alert("Data auto-save location inaccessible. Setting back to default.");
             preferences.dataPath = storage.getDefaultDataPath();

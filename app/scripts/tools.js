@@ -835,6 +835,7 @@ var tools = function() {
         clearTools:clearTools,
         updateTools:updateTools,
         setupTools:setupTools,
-        toolTypes:returnToolTypes
+        toolTypes:returnToolTypes,
+        drawSessionTrend:sessionTrend
     }
 }()

@@ -1,0 +1,209 @@
+body.mobile[data-ui-style="rounded"] {
+    /* 15% larger than Classic's 90% scale. */
+    --mobile-scale: 1.035;
+    --preset-radius: 18px;
+}
+
+body.mobile[data-ui-style="comfy"] {
+    --preset-radius: 9px;
+    --comfy-control: var(--bk-base, #303030);
+    --comfy-control: color-mix(in srgb, var(--bk-base, #303030) 92%, var(--bk-text, #e0e0e0));
+    --comfy-line: var(--bk-border, #606060);
+    --comfy-line: color-mix(in srgb, var(--bk-border, #606060) 48%, transparent);
+    --comfy-active: #8bdbac;
+}
+
+.mobile[data-ui-style]:not([data-ui-style="classic"]) :is(
+    button, select, input:not([type="checkbox"]), textarea, .ui-dialog, .tool,
+    #scrambleContainer, #sessionRecordsContainer, #mobileSessionTrend, #mobileSelectPicker
+) {
+    border-radius: var(--preset-radius);
+}
+
+.mobile[data-ui-style]:not([data-ui-style="classic"]) #mobileSelectPicker button {
+    border-radius: 0;
+}
+
+.mobile[data-ui-style="rounded"] #scrambleContainer {
+    overflow: hidden;
+}
+
+.mobile[data-ui-style="comfy"] #mobileHeader h1 {
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.mobile[data-ui-style="comfy"] #mobileSelection select,
+.mobile[data-ui-style="comfy"] #mobileResults button {
+    background-color: var(--comfy-control);
+    border-color: transparent;
+}
+
+.mobile[data-ui-style="comfy"] #scrambleContainer {
+    display: grid;
+    grid-template: minmax(0, 1fr) 34px / 1fr 1fr;
+    align-items: start;
+    top: calc(var(--top-inset) + 92px);
+    height: min(23vh, 154px);
+}
+
+.mobile[data-ui-style="comfy"] #scramble {
+    position: static;
+    grid-area: 1 / 1 / 2 / -1;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 0 14px;
+    font-size: clamp(17px, 3.5vh, 29px) !important;
+    background-color: transparent;
+}
+
+.mobile[data-ui-style="comfy"] #scramblePrevious,
+.mobile[data-ui-style="comfy"] #scrambleNext {
+    position: static;
+    grid-row: 2;
+    width: auto;
+    min-width: 86px;
+    height: 34px;
+    margin: 0;
+    padding: 0 10px;
+    font: 14px workSans, sans-serif;
+    background: transparent;
+    border-color: transparent;
+}
+.mobile[data-ui-style="comfy"] #scramblePrevious {
+    grid-column: 1;
+    justify-self: end;
+}
+.mobile[data-ui-style="comfy"] #scrambleNext {
+    grid-column: 2;
+    justify-self: start;
+}
+.mobile[data-ui-style="comfy"] #scramblePrevious::after { content: ' Previous'; }
+.mobile[data-ui-style="comfy"] #scrambleNext::before { content: 'Next '; }
+
+.mobile[data-ui-style="comfy"] #timer {
+    font-family: ui-monospace, Consolas, monospace;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.mobile[data-ui-style="comfy"] #touchHint { margin-top: 10px; }
+
+.mobile[data-ui-style="comfy"] #mobileQuick {
+    left: max(22px, env(safe-area-inset-left, 0px));
+    right: max(22px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--nav-height) + clamp(12px, 10vh, 75px));
+}
+
+.mobile[data-ui-style="comfy"] #mobileQuick dl { margin-top: 16px; }
+.mobile[data-ui-style="comfy"] #mobileQuick dd { font-size: 22px; }
+.mobile[data-ui-style="comfy"] #mobileResults button { min-height: 38px; }
+
+.mobile[data-ui-style="comfy"] #mobileNav {
+    background: transparent;
+    border-top: 1px solid var(--comfy-line);
+}
+
+.mobile[data-ui-style="comfy"] #mobileNav button {
+    background: transparent;
+    border-color: transparent;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.mobile[data-ui-style="comfy"] #mobileNav [aria-pressed="true"] {
+    color: var(--comfy-active);
+    font-weight: 700;
+}
+
+.mobile[data-ui-style="comfy"] #stats {
+    display: flex;
+    flex-direction: column;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.mobile[data-ui-style="comfy"] #stats > * { flex-shrink: 0; }
+
+.mobile[data-ui-style="comfy"] #sessionDetails {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 10px 0 4px;
+    border: 0;
+}
+
+.mobile[data-ui-style="comfy"] #sessionDetails :is(tbody, tr) { display: contents; }
+.mobile[data-ui-style="comfy"] #sessionDetails td {
+    width: auto;
+    text-align: center;
+    border: 0;
+    background: transparent;
+    font-size: 20px;
+}
+.mobile[data-ui-style="comfy"] #sessionDetails b {
+    display: block;
+    font: 12px workSans, sans-serif;
+}
+.mobile[data-ui-style="comfy"] #sessionDetails p { margin: 4px 0; }
+.mobile[data-ui-style="comfy"] #sessionDetails tr:first-child td:first-child {
+    grid-column: 1 / -1;
+    order: 4;
+    font-size: 12px;
+}
+.mobile[data-ui-style="comfy"] #sessionDetails tr:first-child td:first-child b { display: inline; }
+.mobile[data-ui-style="comfy"] #sessionDetails tr:nth-child(2) td:first-child { order: 3; }
+
+.mobile[data-ui-style="comfy"] #sessionStats {
+    order: 2;
+    margin-top: 12px;
+}
+
+.mobile[data-ui-style="comfy"] #mobileSessionTrend {
+    background-color: var(--comfy-control);
+}
+
+.mobile[data-ui-style="comfy"] #sessionRecordsContainer,
+.mobile[data-ui-style="comfy"] #sessionRecordsContainer table,
+.mobile[data-ui-style="comfy"] #sessionStats {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.mobile[data-ui-style="comfy"] :is(#sessionRecords, #sessionRecordsHeader, #sessionStats) td {
+    border: 0;
+    border-bottom: 1px solid var(--comfy-line);
+    background: transparent;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .mobile[data-ui-style="comfy"] #scrambleContainer {
+        width: 46vw;
+        height: min(34vh, 150px);
+    }
+    .mobile[data-ui-style="comfy"] #mobileQuick {
+        left: auto;
+        bottom: calc(var(--nav-height) + 4px);
+    }
+    .mobile[data-ui-style="comfy"] #mobileQuick dl { margin-top: 4px; }
+}
+
+
+.mobile[data-ui-style="comfy"] :is(button, select, #sessionDetails) {
+    box-shadow: none;
+}
+.mobile[data-ui-style="comfy"] #mobileSessionTrend {
+    background: var(--bk-background, #181818);
+    background: color-mix(in srgb, var(--bk-background, #181818) 85%, var(--comfy-control));
+}
+.mobile[data-ui-style="comfy"] :is(#sessionRecordsHeader, #sessionRecords) {
+    position: static;
+    display: table;
+    table-layout: fixed;
+}
+.mobile[data-ui-style="comfy"] #sessionRecords tr:first-child { display: none; }
+.mobile[data-ui-style="comfy"] :is(#sessionRecordsHeader, #sessionRecords) td { width: auto; }
+.mobile[data-ui-style="comfy"] :is(#sessionRecordsHeader, #sessionRecords) td:first-child { width: 14%; }
+.mobile[data-ui-style="comfy"] :is(#sessionRecordsHeader, #sessionRecords) td p { width: auto; }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Block Keeper</string>
+    <string name="title_activity_main">Block Keeper</string>
+    <string name="package_name">org.blockkeeper.android</string>
+    <string name="custom_url_scheme">org.blockkeeper.android</string>
+</resources>

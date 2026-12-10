@@ -32,7 +32,12 @@ var timer = function() {
     var timerRunning = false;
     
     // Time information
-    var currentTime = Date.now();
+    var mobileTiming = Boolean(window.mobilePlatform);
+    var now = mobileTiming ? () => performance.now() : Date.now;
+    var currentTime = now();
+    var touchActive = false;
+    var touchIds = new Set();
+    var armAt = Infinity;
     var startTime = currentTime;
     var inspectionTime = currentTime;
     var splitTimes = [];
@@ -59,6 +64,7 @@ var timer = function() {
     
     // Get keyboard down events
     window.onkeydown = function(e) {
+        if (touchActive) return;
         leftKey = preferences.leftKey;
         rightKey = preferences.rightKey;
         
@@ -161,7 +167,91 @@ var timer = function() {
         } 
     }
 
-    document.getElementById("background").onmousedown = function(e) {
+    var timerSurface = document.getElementById("background");
+    if (mobileTiming) {
+        timerSurface.addEventListener("pointerdown", touchPress);
+        timerSurface.addEventListener("pointerup", touchRelease);
+        timerSurface.addEventListener("pointercancel", cancelTouch);
+        timerSurface.addEventListener("lostpointercapture", function(event) {
+            if (touchIds.has(event.pointerId)) cancelTouch();
+        });
+        window.addEventListener("blur", cancelTouch);
+        window.addEventListener("androidpause", cancelTouch);
+        document.addEventListener("visibilitychange", function() {
+            if (document.hidden) cancelTouch();
+        });
+    }
+
+    function touchPress(event) {
+        if (event.pointerType === "mouse" || preferences.stackmat || globals.menuOpen) return;
+        if (!touchActive && (timerState !== "normal" || !scramble.available())) return;
+        if (touchIds.size >= (splitEnabled ? 2 : 1)) return;
+
+        event.preventDefault();
+        timerSurface.setPointerCapture(event.pointerId);
+        touchIds.add(event.pointerId);
+        touchActive = true;
+        var pressedAt = event.timeStamp;
+        mobile.noteTouch("down", pressedAt, performance.now());
+        if (timerState === "timing") {
+            var needsBothToStop = splitEnabled && (preferences.endSplit || OHSplitEnabled) &&
+                !(preferences.timeSplits && splitTimes.length < events.getCurrentEvent().splits - 1);
+            if (!needsBothToStop || touchIds.size === 2) {
+                stopTimer(false, false, pressedAt);
+            }
+        } else if ((!splitEnabled || touchIds.size === 2) &&
+                   (timerState === "normal" || timerState === "inspecting")) {
+            if (timerState === "normal" && inspectionEnabled) {
+                readyInspection();
+            } else {
+                timerState = "preparing";
+                timerText.style.color = prepareColor;
+                armAt = pressedAt + Number(preferences.timerDelay) * 1000;
+            }
+        }
+    }
+
+    function touchRelease(event) {
+        if (!touchIds.delete(event.pointerId)) return;
+        event.preventDefault();
+        var releasedAt = event.timeStamp;
+        mobile.noteTouch("up", releasedAt, performance.now());
+
+        if (timerState === "inspectReady") {
+            currentTime = releasedAt;
+            startInspection();
+        } else if (timerState === "preparing" || timerState === "ready") {
+            if (releasedAt >= armAt) {
+                if (inspectionEnabled) {
+                    var inspectionElapsed = releasedAt - inspectionTime;
+                    timerResult = inspectionElapsed >= 17000 ? "DNF" : inspectionElapsed >= 15000 ? "+2" : "OK";
+                }
+                if (timerState !== "ready") readyTimer();
+                startTimer(releasedAt);
+            } else if (inspectionEnabled) {
+                returnToInspection();
+            } else {
+                cancelTimer();
+            }
+            armAt = Infinity;
+        }
+
+        if (!touchIds.size && timerState === "normal") touchActive = false;
+        if (OHSplitEnabled && timerState === "timing" && touchIds.size === 0) {
+            timerResult = "DNF";
+            timerText.style.color = prepareColor;
+        }
+    }
+
+    function cancelTouch() {
+        if (!touchActive) return;
+        touchIds.clear();
+        touchActive = false;
+        armAt = Infinity;
+        if (timerState !== "normal") cancelTimer();
+    }
+
+    timerSurface.onmousedown = function(e) {
         if (preferences.useMouse) {
             if (e.button === 0) {
                 mainDown = true;
@@ -172,7 +262,7 @@ var timer = function() {
         }
     }
 
-    document.getElementById("background").onmouseup = function(e) {
+    timerSurface.onmouseup = function(e) {
         if (e.button === 0) {
             mainDown = false;
         }
@@ -208,9 +298,21 @@ var timer = function() {
         splitEnabled = preferences.split || (events.getCurrentEvent().OH && preferences.OHSplit);
         OHSplitEnabled = preferences.OHSplit && events.getCurrentEvent().OH;
         
+        if (touchActive) {
+            currentTime = now();
+            if (timerState === "preparing" && currentTime >= armAt) readyTimer();
+            if (timerState === "timing") {
+                timerTime = (currentTime - startTime) / 1000;
+                timerText.textContent = preferences.hideTiming ? "Solve" : formatTime(timerTime);
+            } else if (inspectionEnabled && (timerState === "inspecting" || timerState === "preparing" || timerState === "ready")) {
+                manageInspection();
+            }
+            return;
+        }
+
         if (!preferences.stackmat) {
-            document.getElementById("background").focus()
-            currentTime = Date.now();
+            if (!mobileTiming) timerSurface.focus();
+            currentTime = now();
 
             leftIndicator.style.backgroundColor = indicatorColor;
             rightIndicator.style.backgroundColor = indicatorColor;
@@ -350,7 +452,7 @@ var timer = function() {
                             timerText.style.color = prepareColor;
                         }
                     }
-                    currentTime = Date.now();
+                    currentTime = now();
                     timerTime = ((currentTime - startTime) / 1000)
                     if (preferences.hideTiming) {
                         timerText.innerHTML = "Solve";
@@ -366,6 +468,7 @@ var timer = function() {
     // Fade out surround UI and show only timer
     function fadeOutUI() {
         timerRunning = true;
+        if (mobileTiming) document.body.classList.add("timer-active");
         $("#stats").fadeOut();
         $("#scrambleContainer").fadeOut();
         $("#preferencesButton").fadeOut();
@@ -378,6 +481,7 @@ var timer = function() {
     // Fade in UI again
     function fadeInUI() {
         timerRunning = false;
+        if (mobileTiming) document.body.classList.remove("timer-active");
         $("#stats").fadeIn();
         $("#scrambleContainer").fadeIn();
         $("#preferencesButton").fadeIn();
@@ -430,8 +534,8 @@ var timer = function() {
     }
 
     // Start timer recording
-    function startTimer() {
-        currentTime = Date.now();
+    function startTimer(timestamp = now()) {
+        currentTime = timestamp;
         startTime = currentTime;
         splitTimes = [];
         if (!preferences.extendedVideos || events.getCurrentEvent().blind || (!preferences.inspection && preferences.extendedVideos)) {
@@ -468,8 +572,8 @@ var timer = function() {
     });
     
     // Stop the timer
-    function stopTimer(forced = false, SM = false) {
-        currentTime = Date.now();
+    function stopTimer(forced = false, SM = false, timestamp = now()) {
+        currentTime = timestamp;
         if (!forced && splitTimes.length < events.getCurrentEvent().splits - 1 && preferences.timeSplits) {
             splitTimes.push((currentTime - startTime) / 1000);
             if (preferences.hideTiming) {
@@ -490,14 +594,7 @@ var timer = function() {
             timerSplit.innerHTML = "";
         }
         timerState = "normal";
-        setTimeout(function () {
-            if (!preferences.extendedVideos) {
-                record.stopRecorder();
-            } else {
-                setTimeout(function() {
-                    record.stopRecorder();
-                }, 3000)
-            }
+        var finish = function () {
             inspectionTime = currentTime;
             if (events.getCurrentEvent().blind) {
                 $("#dialogBlindResult").dialog("open")
@@ -509,7 +606,24 @@ var timer = function() {
             submitTime();
             timerResult = "OK";
             fadeInUI();
-        },0);
+        };
+        if (mobileTiming) {
+            // Queue the solve save before asking the camera to finalize its clip.
+            try {
+                finish();
+            } finally {
+                record.stopRecorder();
+            }
+        } else {
+            setTimeout(function() {
+                if (preferences.extendedVideos) {
+                    setTimeout(record.stopRecorder, 3000);
+                } else {
+                    record.stopRecorder();
+                }
+                finish();
+            }, 0);
+        }
     }
     
     // Set result at the end of a blind solve
@@ -538,7 +652,7 @@ var timer = function() {
         inspectionTime = currentTime;
         startTime = currentTime;
         fadeInUI();
-        if (preferences.extendedVideos) {
+        if (mobileTiming || preferences.extendedVideos) {
             record.cancelRecorder();
         }
     }
@@ -552,7 +666,7 @@ var timer = function() {
     // Get stackmat information is used and display it
     function SMCallback(state) {
         if (preferences.stackmat && !globals.menuOpen) {
-            currentTime = Date.now();
+            currentTime = now();
             // Boolean will guarantee the variable is not undefined
             leftDown = Boolean(state.leftHand);
             rightDown = Boolean(state.rightHand);
@@ -610,7 +724,7 @@ var timer = function() {
                             timerState = "timing";
                             splitTimes = [];
                             timerSplit.innerHTML = "";
-                            startTime = Date.now();
+                            startTime = now();
                             fadeOutUI();
                             record.startRecorder();
                             timerText.style.color = normalColor;
@@ -620,7 +734,7 @@ var timer = function() {
                     case "inspectReady":
                         timerText.style.color = readyColor;
                         if (!mainDown) {
-                            currentTime = Date.now();
+                            currentTime = now();
                             startInspection();
                         }
                         break;

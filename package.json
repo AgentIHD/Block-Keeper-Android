@@ -51,6 +51,7 @@
       "!updates.json",
       "!docs/make",
       "!dist",
+      "!mobile/**",
       "!LICENSES",
       "!.npmrc",
       "!setupVersion"

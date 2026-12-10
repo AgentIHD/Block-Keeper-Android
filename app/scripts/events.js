@@ -74,7 +74,10 @@ var events = function() {
         prefs.checkDataPath();
         storage.setDataPath(preferences.dataPath);
         storage.set("puzzles", {puzzles:internalEvents, puzzle:currentEvent, session:currentSession, tools:tools.toolTypes(),currentScrambler:scramble.getCurrentScrambler()}, function(error) {
-            if (error) {
+            if (error && window.mobilePlatform) {
+                alert("Could not save your sessions. Keep Block Keeper open and export a backup.");
+                console.error(error);
+            } else if (error) {
                 throw error;
             }
         });
@@ -122,11 +125,13 @@ var events = function() {
         closeApp();
     }
 
-    window.onbeforeunload = function(e) {
-        if (!letClose) {
-            closeApp();
-            return false;
-        }
+    if (!window.mobilePlatform) {
+        window.onbeforeunload = function(e) {
+            if (!letClose) {
+                closeApp();
+                return false;
+            }
+        };
     }
 
     // Merge two sets of events, overriding x with y
@@ -217,8 +222,28 @@ var events = function() {
             }
 
             setEventOptions(eventSelect);
-            setEvent();
+            setEvent(window.mobilePlatform && Number(object.puzzle) === Number(eventSelect.value)
+                ? Number(object.session) : undefined);
             callback();
+        }
+
+        if (window.mobilePlatform) {
+            storage.get("puzzles", function(error, snapshot) {
+                if (!error && (!snapshot || validSessionData(snapshot.puzzles))) {
+                    setup(snapshot || {});
+                    return;
+                }
+                storage.get("puzzlesBackup", function(backupError, backup) {
+                    if (!backupError && backup && validSessionData(backup.puzzles)) {
+                        setup(backup);
+                        alert("Sessions were restored from the previous local save.");
+                    } else {
+                        document.getElementById("startupCover").textContent = "Could not open local sessions. Restart Block Keeper to retry.";
+                        console.error(error || backupError || "Invalid session data");
+                    }
+                });
+            });
+            return;
         }
 
         // Load events
@@ -283,6 +308,20 @@ var events = function() {
         })
     }
 
+    function validSessionData(puzzles) {
+        return Array.isArray(puzzles) && puzzles.every(event =>
+            event && typeof event.name === 'string' && Array.isArray(event.sessions) &&
+            event.sessions.every(session =>
+                session && typeof session.name === 'string' && Array.isArray(session.records) &&
+                session.records.every(record =>
+                    record && Number.isFinite(record.time) && record.time >= 0 &&
+                    (record.scramble == null || typeof record.scramble === 'string') &&
+                    (record.split == null || (Array.isArray(record.split) && record.split.every(Number.isFinite)))
+                )
+            )
+        );
+    }
+
     // Create a new session in current event
     function createSession() {
         var name = new Date().toLocaleDateString();
@@ -340,6 +379,7 @@ var events = function() {
 
         var record = {time:time, scramble:scramble.currentScramble(), result:result, date: new Date().getTime(), split:split};
         getCurrentSession().records.push(record);
+        if (window.mobilePlatform) saveSessions();
         if (updateStats) {
             updateRecords(true, getCurrentSession().records.length-1);
         }
@@ -385,7 +425,7 @@ var events = function() {
     }
 
     // Set the event based on the selected dropdown
-    function setEvent() {
+    function setEvent(savedSession) {
         // Remove empty session at the end
         /*if (getCurrentEvent().length !== 0) {
             if (getLastSession().length == 0) {
@@ -401,7 +441,9 @@ var events = function() {
             createSession();
         }
         setSessionOptions(sessionSelect);
-        currentSession = getCurrentEvent().sessions.length - 1;
+        var count = getCurrentEvent().sessions.length;
+        currentSession = Number.isInteger(savedSession) && savedSession >= 0 && savedSession < count
+            ? savedSession : count - 1;
         sessionSelect.value = currentSession;
         updateRecords(true);
         scramble.resetList();
@@ -447,7 +489,7 @@ var events = function() {
             option.value = i;
             selectElem.add(option);
         }
-        selectElem.value = sessions.length - 1;
+        selectElem.value = window.mobilePlatform ? currentSession : sessions.length - 1;
     }
 
     // Update all records displayed on screen
@@ -668,7 +710,12 @@ var events = function() {
                         } else {
                             $("#recordComment").val("");
                         }
-                        $("#recordScramble").html(getCurrentRecord().scramble);
+                        var recordScramble = getCurrentRecord().scramble || "";
+                        if (window.mobilePlatform) {
+                            $("#recordScramble").text(recordScramble.replace(/<br\s*\/?>/gi, "\n"));
+                        } else {
+                            $("#recordScramble").html(recordScramble);
+                        }
                         if (getCurrentRecord().date !== undefined) {
                             // Doesn't include Daylight savings
                             // Consider replacing with a library
@@ -726,6 +773,7 @@ var events = function() {
             }, 20);
 
             tools.updateTools();
+            if (window.mobilePlatform) document.dispatchEvent(new Event("sessionstatsupdated"));
             saveSessions();
 
             console.log("Done: " + (new Date().getTime() - debugTime))
@@ -768,9 +816,10 @@ var events = function() {
             sessionSelect = document.getElementById("sessionSelect");
             setSessionOptions(sessionSelect);
             newElement.value = currentSession;
-            $("#sessionButtons").animate({height:'0px'}, 200);
+            if (!window.mobilePlatform) $("#sessionButtons").animate({height:'0px'}, 200);
             sessionButtonsShowing = false;
             enableStats();
+            if (window.mobilePlatform) saveSessions();
             globals.menuOpen = false;
         } else {
             var newElement = document.createElement("input");
@@ -780,7 +829,7 @@ var events = function() {
             newElement.value = getCurrentSession().name;
             document.getElementById("sessionContainer").replaceChild(newElement, sessionSelect);
             sessionSelect = document.getElementById("sessionSelectText");
-            $("#sessionButtons").animate({height:'80px'}, 200);
+            if (!window.mobilePlatform) $("#sessionButtons").animate({height:'80px'}, 200);
             sessionButtonsShowing = true;
             disableStats();
             globals.menuOpen = true;
@@ -811,7 +860,7 @@ var events = function() {
             sessionButtonsShowing = false;
             enableStats();
             updateRecords(true);
-            $("#sessionButtons").animate({height:'0px'}, 200);
+            if (!window.mobilePlatform) $("#sessionButtons").animate({height:'0px'}, 200);
         }
     }
 
@@ -863,11 +912,16 @@ var events = function() {
         enableElement("#sessionContainer");
         enableElement("#sessionButton");
         enableElement("#sessionButtons");
+        if (window.mobilePlatform) {
+            enableElement("#mobileSessionControls");
+            document.body.classList.add("session-actions-open");
+        }
         globals.menuOpen = true;
     }
 
     // Show the session stats
     function enableStats() {
+        if (window.mobilePlatform) document.body.classList.remove("session-actions-open");
         enableAllElements();
         globals.menuOpen = false;
     }
@@ -999,7 +1053,7 @@ var events = function() {
             li.eventname = internalEvents[index].name;
             li.style.position = "relative";
 
-            event = internalEvents[index];
+            var event = internalEvents[index];
 
             var enable = document.createElement("input");
             enable.type = "checkbox";
@@ -1023,7 +1077,7 @@ var events = function() {
                 name.style.position = "absolute";
                 name.style.top = "0px";
                 name.style.left = "65px";
-                name.innerHTML = event.name;
+                name.textContent = event.name;
                 li.appendChild(name);
             } else {
                 var name = document.createElement("input");
@@ -1157,8 +1211,7 @@ var events = function() {
                         for (var i = 0; i < internalEvents.length; i++) {
                             addEventItem($("#eventsList")[0], i);
                         }
-                        $("#eventsList").sortable();
-                        $("#eventsList").disableSelection();
+                        enableEventSorting();
                         $("#eventsList")[0].scrollTop = scroll;
                     }
                 }
@@ -1166,8 +1219,65 @@ var events = function() {
             }
 
             li.className = "eventItem";
+            if (window.mobilePlatform) {
+                layoutMobileEvent(li, name, enable, scrambler, blind, OH, splits, remove);
+            }
             list.appendChild(li);
         })()
+    }
+
+    function enableEventSorting() {
+        if (!window.mobilePlatform) $("#eventsList").sortable().disableSelection();
+    }
+
+    function layoutMobileEvent(card, name, enabled, scrambler, blind, oneHanded, splits, remove) {
+        function field(label, control) {
+            var container = document.createElement("label");
+            var text = document.createElement("span");
+            text.textContent = label;
+            container.append(text, control);
+            return container;
+        }
+
+        function moveButton(direction, symbol, label) {
+            var move = document.createElement("button");
+            move.type = "button";
+            move.className = direction === -1 ? "eventMoveUp" : "eventMoveDown";
+            move.textContent = symbol;
+            move.setAttribute("aria-label", label);
+            move.onclick = function() {
+                var neighbor = direction === -1 ? card.previousElementSibling : card.nextElementSibling;
+                if (neighbor && direction === -1) neighbor.before(card);
+                else if (neighbor) neighbor.after(card);
+            };
+            return move;
+        }
+
+        [name, enabled, scrambler, blind, oneHanded, splits, remove].forEach(function(control) {
+            if (control) control.style.cssText = "";
+        });
+        if (name.tagName === "INPUT") name.setAttribute("aria-label", "Event name");
+        var heading = document.createElement("div");
+        heading.className = "mobileEventHeading";
+        heading.append(name, field("Enabled", enabled));
+
+        var options = document.createElement("div");
+        options.className = "mobileEventOptions";
+        var scrambleField = field("Scrambler", scrambler);
+        scrambleField.className = "mobileEventScrambler";
+        splits.inputMode = "numeric";
+        options.append(scrambleField, field("Blind", blind), field("One-handed", oneHanded), field("Splits", splits));
+
+        var actions = document.createElement("div");
+        actions.className = "mobileEventActions";
+        actions.append(moveButton(-1, "↑", "Move event up"), moveButton(1, "↓", "Move event down"));
+        if (remove) {
+            remove.className = "mobileRemoveEvent";
+            remove.type = "button";
+            remove.textContent = "Remove";
+            actions.append(remove);
+        }
+        card.append(heading, options, actions);
     }
 
     // Open the event management dialog
@@ -1180,8 +1290,7 @@ var events = function() {
         for (var i = 0; i < internalEvents.length; i++) {
             addEventItem(eventsList, i);
         }
-        $("#eventsList").sortable();
-        $("#eventsList").disableSelection();
+        enableEventSorting();
         $("#dialogManageEvents").dialog("open");
         disableAllElements("eventButton");
         globals.menuOpen = true;
@@ -1192,8 +1301,7 @@ var events = function() {
         var newEvent = {name:"New Event",sessions:[],scrambler:"3x3x3",enabled:true,OH:false,blind:false,default:false,splits:1};
         internalEvents.push(newEvent);
         addEventItem($("#eventsList")[0], internalEvents.length - 1);
-        $("#eventsList").sortable();
-        $("#eventsList").disableSelection();
+        enableEventSorting();
         $("#eventsList")[0].scrollTop = Number.MAX_SAFE_INTEGER;
     }
 
@@ -1560,6 +1668,7 @@ var events = function() {
         transferSession:transferSession,
         closeDialogRecord:closeDialogRecord,
         saveSessions:saveSessions,
+        validSessionData:validSessionData,
         loadSessions:loadSessions
     }
 }()

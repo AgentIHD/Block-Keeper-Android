@@ -50,6 +50,7 @@ const record = function() {
     var recorder = null;
     // Finished recording recorder
     var finishedRecorder = null;
+    var mobileCamera = window.mobilePlatform && createMobileRecorder(document.getElementById("previewVideo"));
     
     // Setup the recorder before recording
     function setupRecorder() {
@@ -148,6 +149,7 @@ const record = function() {
 
     // Show the dialog which presents the recording
     function openPreview() {
+        if (mobileCamera && !mobileCamera.hasVideo()) return;
         if ($('#dialogPreview').dialog('isOpen')) {
             closePreview();
         } else { 
@@ -159,6 +161,7 @@ const record = function() {
 
     // Close recording dialog
     function closePreview() {
+        if (mobileCamera) document.getElementById("previewVideo").pause();
         $("#dialogPreview").dialog("close");
         enableAllElements();
         globals.menuOpen = false;
@@ -206,14 +209,14 @@ const record = function() {
     }
     
     return {
-        setupRecorder:setupRecorder,
-        startRecorder:startRecorder,
-        stopRecorder:stopRecorder,
-        cancelRecorder:cancelRecorder,
+        setupRecorder:mobileCamera ? mobileCamera.setupRecorder : setupRecorder,
+        startRecorder:mobileCamera ? mobileCamera.startRecorder : startRecorder,
+        stopRecorder:mobileCamera ? mobileCamera.stopRecorder : stopRecorder,
+        cancelRecorder:mobileCamera ? mobileCamera.cancelRecorder : cancelRecorder,
         openPreview:openPreview,
         closePreview:closePreview,
-        saveVideo:saveVideo,
-        hasVideo:returnHasVideo,
-        recording:returnRecording
+        saveVideo:mobileCamera ? mobileCamera.saveVideo : saveVideo,
+        hasVideo:mobileCamera ? mobileCamera.hasVideo : returnHasVideo,
+        recording:mobileCamera ? mobileCamera.recording : returnRecording
     }
 }()

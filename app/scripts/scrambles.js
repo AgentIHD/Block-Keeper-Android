@@ -8,7 +8,19 @@ function puzzlesLoaded(puzzles) {
     window.puzzles = puzzles;
 }
 
-var {ipcRenderer, remote} = require('electron'); 
+var ipcRenderer = window.mobilePlatform ? null : require('electron').ipcRenderer;
+var mobileScrambler;
+var mobileScramblerReady;
+
+if (window.mobilePlatform) {
+    mobileScrambler = new tnoodle.Scrambler();
+    const initializeWorkerLibrary = window.puzzlesLoaded;
+    window.puzzlesLoaded = function(puzzles) {
+        window.puzzles = puzzles;
+        initializeWorkerLibrary(puzzles);
+    };
+    mobileScramblerReady = new Promise(resolve => mobileScrambler.loadPuzzles(resolve));
+}
 
 var scramble = function() {
 
@@ -111,6 +123,7 @@ var scramble = function() {
     function closeScramble() {
         $("#dialogScramble").dialog("close");
         enableAllElements();
+        resetMobileRequests();
         scrambleList = [];
         appendCustomScrambles();
         if (scrambleList.length == 0) {
@@ -140,6 +153,7 @@ var scramble = function() {
     }
     
     function setupList() {
+        resetMobileRequests();
         scrambleList = [];
         currentScramble = -1;
         scrambleSelect.value = "Recommended";
@@ -149,6 +163,7 @@ var scramble = function() {
     }
 
     function resetList() {
+        resetMobileRequests();
         scrambleList = [];
         currentScramble = -1;
         enableElement("#scrambleNext");
@@ -224,8 +239,53 @@ var scramble = function() {
     }
 
     // Send message to scramble process to create scramble object
+    var currentRequest = 0;
+    var scrambleFailed = false;
+
+    function resetMobileRequests() {
+        if (!window.mobilePlatform) return;
+        currentRequest++;
+        preloading = false;
+        generating = false;
+        scrambleFailed = false;
+    }
+
     function requestScrambleForType(type) {
-        ipcRenderer.send('scramble', type);
+        if (ipcRenderer) {
+            ipcRenderer.send('scramble', type);
+            return;
+        }
+
+        var request = ++currentRequest;
+        var relaySize = type === "relay2-5" ? 5 : type === "relay2-7" ? 7 : 0;
+        var puzzleIds = relaySize ? Array.from({length: relaySize - 1}, (_, index) => String(index + 2).repeat(3)) : [type];
+        var timeout = setTimeout(function() {
+            if (request !== currentRequest) return;
+            currentRequest++;
+            scrambleFailed = true;
+            generating = false;
+            preloading = false;
+            if (currentScramble >= scrambleList.length) {
+                currentScramble = scrambleList.length - 1;
+                scrambleText.textContent = "Scramble unavailable. Tap the next arrow to retry.";
+                enableElement("#scrambleNext");
+            }
+        }, 90000);
+
+        mobileScramblerReady.then(function() {
+            if (request !== currentRequest) return;
+            return Promise.all(puzzleIds.map(id =>
+                new Promise(resolve => mobileScrambler.loadScramble(resolve, id))
+            )).then(function(scrambles) {
+                clearTimeout(timeout);
+                if (request !== currentRequest) return;
+                scrambleFailed = false;
+                var text = relaySize ? scrambles.map((value, index) =>
+                    "(" + puzzleIds[index].split("").join("x") + ") " + value
+                ).join("<br>") : scrambles[0];
+                receiveScramble({type: type, scramble: text});
+            });
+        });
     }
 
     // Take scramble and add to list
@@ -264,9 +324,11 @@ var scramble = function() {
     }
 
     // Receive scramble from other process
-    require('electron').ipcRenderer.on('scramble-done', function(event, message) { 
-        receiveScramble(message);
-    });
+    if (ipcRenderer) {
+        ipcRenderer.on('scramble-done', function(event, message) {
+            receiveScramble(message);
+        });
+    }
     
     // Move to previous scramble in list
     function previousScramble() {
@@ -299,7 +361,12 @@ var scramble = function() {
     // Show current scramble
     function updateScramble() {
         if (!generating) {
-            scrambleText.innerHTML = scrambleList[currentScramble].scramble;      
+            var value = scrambleList[currentScramble].scramble;
+            if (window.mobilePlatform) {
+                scrambleText.textContent = value.replace(/<br\s*\/?>/gi, "\n");
+            } else {
+                scrambleText.innerHTML = value;
+            }
             if (tools != undefined && tools.updateTools != undefined) {
                 if (returnCurrentScramble() != lastDrawnScramble) {
                     tools.updateTools();
@@ -590,6 +657,9 @@ var scramble = function() {
     }
 
     return {
+        available: function() {
+            return !scrambleFailed && !!scrambleList[currentScramble];
+        },
         setup:setup,
         currentScramble:returnCurrentScramble,
         resetList:resetList,

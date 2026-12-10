@@ -1,0 +1,14 @@
+{
+  "name": "block-keeper-android",
+  "version": "2.2.0",
+  "private": true,
+  "scripts": {
+    "stage": "node stage.mjs",
+    "android:sync": "npm run stage && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  }
+}
