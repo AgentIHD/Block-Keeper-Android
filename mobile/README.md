@@ -1,6 +1,6 @@
 # Android preview
 
-This preview packages Block Keeper 2.2.0 for Android. It has been tested on Android 16. Desktop build instructions are in the [original Block Keeper README](https://github.com/DallasMcNeil/Block-Keeper#development).
+Block Keeper for Android 1.0 is based on Block Keeper 2.2.0 for desktop. The Android port has been tested on Android 16. Desktop build instructions are in the [original Block Keeper README](https://github.com/DallasMcNeil/Block-Keeper#development).
 
 ## Build
 
